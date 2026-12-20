@@ -1,0 +1,28 @@
+{
+  "id": "/Appunti_Scuola_Pionieri/",
+  "name": "Appunti Scuola Pionieri",
+  "short_name": "Appunti SP",
+  "description": "I tuoi appunti per la Scuola Pionieri, sempre a portata di mano.",
+  "lang": "it",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#017C7B",
+  "theme_color": "#017C7B",
+  "icons": [
+    {
+      "src": "icona-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icona-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
