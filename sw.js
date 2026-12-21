@@ -1,7 +1,7 @@
 /* Service worker - Appunti Scuola Pionieri
    Per forzare l'aggiornamento dell'app sui dispositivi, cambia il numero di VERSIONE
    ogni volta che modifichi i file. */
-const VERSIONE = 'v1';
+const VERSIONE = 'v3';
 const CACHE = 'appunti-sp-' + VERSIONE;
 
 // Percorsi relativi alla posizione di sw.js (funziona nella sottocartella di GitHub Pages)
@@ -10,7 +10,8 @@ const FILE_BASE = [
   './index.html',
   './manifest.json',
   './icona-192.png',
-  './icona-512.png'
+  './icona-512.png',
+  './firebase-bundle.js'
 ];
 
 // Installazione: salva i file di base per l'uso offline
