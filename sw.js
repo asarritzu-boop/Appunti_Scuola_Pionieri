@@ -1,7 +1,7 @@
 /* Service worker - Appunti Scuola Pionieri
    Per forzare l'aggiornamento dell'app sui dispositivi, cambia il numero di VERSIONE
    ogni volta che modifichi i file. */
-const VERSIONE = 'v4';
+const VERSIONE = 'v5';
 const CACHE = 'appunti-sp-' + VERSIONE;
 
 // Percorsi relativi alla posizione di sw.js (funziona nella sottocartella di GitHub Pages)
