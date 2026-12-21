@@ -122,6 +122,14 @@
   .campo input { display: block; width: 100%; margin-top: .25rem; padding: .75rem .8rem; font: inherit; font-size: 1rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-height: 2.9rem; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: .6rem 1.2rem; border: 0; border-radius: 10px; background: var(--brand); color: var(--on-brand); font-weight: 600; cursor: pointer; text-decoration: none; }
   .btn.block { width: 100%; }
+    .btn.sec { background: transparent; color: var(--link); border: 1px solid var(--line); }
+  .bk-t { font-family: var(--serif); font-size: 1.2rem; margin: 0 0 .4rem; }
+  .bk-p { margin: .2rem 0 .8rem; color: var(--soft); font-size: .95rem; }
+  .opz { display: block; margin: .6rem 0; font-size: .92rem; color: var(--soft); }
+  .opz select { display: block; width: 100%; margin-top: .25rem; padding: .65rem .7rem; font: inherit; font-size: 1rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; min-height: 2.9rem; }
+  .opz.chk { display: flex; align-items: center; gap: .6rem; color: var(--ink); min-height: 2.5rem; }
+  .opz.chk input { width: 1.25rem; height: 1.25rem; accent-color: var(--brand); flex: none; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); z-index: 40; max-width: min(92vw, 30rem); padding: .75rem 1.1rem; border-radius: 12px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: .95rem; text-align: center; }
   .btn:disabled { opacity: .6; cursor: default; }
   .err { color: var(--err); min-height: 1.4rem; margin: .2rem 0 .8rem; font-size: .92rem; }
 
@@ -251,7 +259,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch
 } from './firebase-bundle.js';
-
+import { creaDocx, creaBackup, leggiBackup } from './esporta.js';
 /* ================= Firebase ================= */
 const firebaseConfig = {
   apiKey: "AIzaSyBP2NJ8jG-nIuJmYYyWbIf17jJPvxQ-Hw4",
@@ -294,7 +302,9 @@ const ICONS = {
   more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
-  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>'
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+  save: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>'
 };
 function icona(n) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -443,6 +453,8 @@ function apriMenu(ev) {
   const esiste = $('.menu');
   if (esiste) { chiudiMenu(); return; }
   const m = h('div', { class: 'menu', role: 'menu' },
+                  h('button', { type: 'button', role: 'menuitem', onclick: () => { chiudiMenu(); esportaWord({}); } }, icona('doc'), 'Esporta tutto in Word'),
+    h('a', { href: '#/backup', role: 'menuitem', onclick: chiudiMenu }, icona('save'), 'Backup e ripristino'),
     h('a', { href: '#/importa', role: 'menuitem', onclick: chiudiMenu }, icona('upload'), 'Importa lezioni'),
     h('button', { type: 'button', role: 'menuitem', onclick: esci }, icona('out'), 'Esci')
   );
@@ -547,6 +559,7 @@ function route() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 'l' && p[1]) vistaLezione(decodeURIComponent(p[1]), p[2] ? decodeURIComponent(p[2]) : null);
   else if (p[0] === 'importa') vistaImporta();
+      else if (p[0] === 'backup') vistaBackup();
   else vistaHome(p[0] === 'cerca');
 }
 function rinfrescaVista(motivo) {
@@ -557,6 +570,7 @@ function rinfrescaVista(motivo) {
     else $$('.note-list').forEach(riconcilia);
   }
   else if (S.vista === 'importa' && motivo === 'errore') vistaImporta();
+    else if (S.vista === 'backup' && motivo === 'lezioni') vistaBackup();
 }
 window.addEventListener('hashchange', route);
 
@@ -939,7 +953,113 @@ function togliLink() {
   S.ed.dispatchEvent(new Event('input', { bubbles: true }));
   $('#tb-link').hidden = true;
 }
-
+/* ================= Esportazione Word e backup JSON ================= */
+function dataBreve() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function scarica(nome, parti, tipo) {
+  const url = URL.createObjectURL(new Blob(parti, { type: tipo }));
+  const a = h('a', { href: url, download: nome });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+let toastT;
+function toast(msg) {
+  $('.toast')?.remove(); clearTimeout(toastT);
+  document.body.append(h('div', { class: 'toast', role: 'status', text: msg }));
+  toastT = setTimeout(() => $('.toast')?.remove(), 5000);
+}
+async function esportaWord({ lez = '', tutte = false } = {}) {
+  if (!S.lezPronte || !S.notePronte) { toast('Dati non ancora caricati: riprova tra un istante.'); return false; }
+  flushTutto();
+  await new Promise(r => setTimeout(r, 150));          // lascia arrivare gli ultimi salvataggi
+  const lezioni = lez ? S.lezList.filter(l => l.id === lez) : S.lezList;
+  const r = creaDocx({ lezioni, note: [...S.note.values()], tutte });
+  if (!r.nNote && !tutte) { toast('Non ci sono ancora appunti da esportare.'); return false; }
+  const nome = (lez ? 'Appunti-Lezione-' + lez : 'Appunti-Scuola-Pionieri') + '-' + dataBreve() + '.docx';
+  scarica(nome, [r.dati], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  toast(`Documento Word creato: ${r.nNote} ${r.nNote === 1 ? 'appunto' : 'appunti'} in ${r.nLezioni} ${r.nLezioni === 1 ? 'lezione' : 'lezioni'}.`);
+  return true;
+}
+function vistaBackup() {
+  S.vista = 'backup';
+  intestazione({ back: '#/', titolo: 'Backup e ripristino' });
+  /* --- Word --- */
+  const sel = h('select', { id: 'sel-lez' }, h('option', { value: '', text: 'Tutte le lezioni' }), S.lezList.map(L => h('option', { value: L.id, text: etichetta(L) + ' — ' + L.titolo })));
+  const chkTutte = h('input', { type: 'checkbox', id: 'chk-tutte' });
+  const cWord = h('section', { class: 'dom-c' },
+    h('h2', { class: 'bk-t', text: 'Esporta in Word' }),
+    h('p', { class: 'bk-p', text: 'Un documento .docx organizzato per lezione e sezione: sotto ogni domanda trovi i tuoi appunti, con grassetto, colori e link.' }),
+    h('label', { class: 'opz' }, 'Lezioni', sel),
+    h('label', { class: 'opz chk' }, chkTutte, 'Includi anche le domande senza appunti'),
+    h('button', { class: 'btn', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; await esportaWord({ lez: sel.value, tutte: chkTutte.checked }); e.currentTarget.disabled = false; } }, icona('doc'), 'Scarica il documento Word'));
+  /* --- Esporta JSON --- */
+  const cEsp = h('section', { class: 'dom-c' },
+    h('h2', { class: 'bk-t', text: 'Backup (file JSON)' }),
+    h('p', { class: 'bk-p', text: 'Salva in un file tutte le lezioni e tutti gli appunti. Conservalo in un posto sicuro: serve per ripristinare i dati.' }),
+    h('button', { class: 'btn', type: 'button', onclick: () => {
+      if (!S.lezPronte || !S.notePronte) { toast('Dati non ancora caricati: riprova tra un istante.'); return; }
+      const note = [...S.note.values()];
+      scarica('appunti-backup-' + dataBreve() + '.json', [creaBackup(S.lezList, note)], 'application/json');
+      toast(`Backup scaricato: ${S.lezList.length} lezioni e ${note.length} appunti.`);
+    } }, icona('save'), 'Scarica il backup'));
+  /* --- Importa JSON --- */
+  let bk = null;
+  const info = h('p', { class: 'bk-p', role: 'status' });
+  const file = h('input', { type: 'file', accept: 'application/json,.json', id: 'file-bk' });
+  const chkL = h('input', { type: 'checkbox', checked: true }), chkN = h('input', { type: 'checkbox', checked: true });
+  const opzioni = h('div', { hidden: true },
+    h('label', { class: 'opz chk' }, chkL, 'Ripristina le lezioni (sovrascrive quelle esistenti)'),
+    h('label', { class: 'opz chk' }, chkN, 'Ripristina gli appunti (non tocca quelli più recenti presenti ora)'));
+  const btn = h('button', { class: 'btn', type: 'button', disabled: true }, icona('upload'), 'Ripristina dal backup');
+  file.addEventListener('change', async () => {
+    info.textContent = ''; bk = null; btn.disabled = true; opzioni.hidden = true;
+    const f = file.files[0]; if (!f) return;
+    try {
+      bk = leggiBackup(await f.text());
+      const d = bk.esportato ? new Date(bk.esportato).toLocaleString('it-IT') : 'data sconosciuta';
+      info.textContent = `Backup del ${d}: ${bk.lezioni.length} lezioni e ${bk.note.length} appunti.`;
+      opzioni.hidden = false; btn.disabled = false;
+    } catch (e) { info.textContent = e.message; }
+  });
+  btn.addEventListener('click', async () => {
+    if (!bk || (!chkL.checked && !chkN.checked)) return;
+    if (!confirm('Ripristinare i dati dal backup? Gli appunti attuali non vengono cancellati.')) return;
+    btn.disabled = true; info.textContent = 'Ripristino in corso…';
+    try {
+      const r = await ripristina(bk, { lez: chkL.checked, note: chkN.checked });
+      info.textContent = r.coda
+        ? 'Ripristino avviato: sarà completato appena torni online.'
+        : `Fatto: ${r.lez} lezioni e ${r.agg} appunti ripristinati` + (r.salt ? `, ${r.salt} saltati perché già aggiornati.` : '.');
+    } catch (e) {
+      info.textContent = (e && e.code === 'permission-denied') ? 'Permesso negato: controlla le regole di Firestore.' : 'Ripristino non riuscito (' + (e && e.code || 'errore') + ').';
+    }
+    btn.disabled = false;
+  });
+  const cImp = h('section', { class: 'dom-c' },
+    h('h2', { class: 'bk-t', text: 'Ripristina da backup' }),
+    h('p', { class: 'bk-p', text: 'Scegli un file di backup scaricato in precedenza. Gli appunti vengono uniti a quelli esistenti: se lo stesso appunto è più recente nel database, resta quello.' }),
+    h('p', {}, file), info, opzioni, h('p', {}, btn));
+  $('#app').replaceChildren(cWord, cEsp, cImp,
+    h('p', { class: 'bk-p' }, 'Per caricare le lezioni di un nuovo libro usa invece ', h('a', { href: '#/importa', text: 'Importa lezioni' }), '.'));
+}
+async function ripristina(bk, { lez, note }) {
+  const ops = []; let agg = 0, salt = 0;
+  if (lez) bk.lezioni.forEach(L => ops.push(['lezioni', L.id, L]));
+  if (note) for (const n of bk.note) {
+    const es = S.note.get(n.id);
+    if (es && (es.aggiornato || 0) >= (n.aggiornato || 0)) { salt++; continue; }
+    const p = pulisci(n.html);
+    ops.push(['note', n.id, { l: n.l, q: n.q, html: p.html, testo: p.testo, creato: n.creato || Date.now(), aggiornato: n.aggiornato || Date.now() }]);
+    agg++;
+  }
+  const lavori = [];
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = writeBatch(db);
+    ops.slice(i, i + 400).forEach(([c, id, d]) => b.set(doc(db, c, id), d));
+    lavori.push(b.commit());
+  }
+  const esito = await Promise.race([Promise.all(lavori).then(() => 'ok'), new Promise(r => setTimeout(() => r('coda'), 8000))]);
+  return { lez: lez ? bk.lezioni.length : 0, agg, salt, coda: esito === 'coda' };
+    }
 /* ================= Importazione delle lezioni (una tantum) ================= */
 function vistaImporta() {
   S.vista = 'importa';
