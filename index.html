@@ -573,7 +573,7 @@ function vistaHome(focus) {
   inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { S.query = inp.value; aggiornaHome(); }, 150); });
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  $('#app').replaceChildren(
+    $('#app').replaceChildren(...[
     h('div', { class: 'ricerca' }, icona('search'), inp),
     h('div', { id: 'contenuto-home' }),
     standalone ? null : h('section', { class: 'installa', id: 'inst-and', hidden: !installPrompt },
@@ -581,7 +581,7 @@ function vistaHome(focus) {
       h('p', { text: 'Aggiungila alla schermata Home per aprirla come una normale app, anche senza connessione.' }),
       h('button', { class: 'btn', type: 'button', onclick: async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#inst-and').hidden = true; } }, 'Installa app')),
     (!standalone && ios) ? h('section', { class: 'installa' }, h('strong', { text: 'Installa l’app' }), h('p', { text: 'Tocca il pulsante Condividi del browser, poi «Aggiungi alla schermata Home».' })) : null
-  );
+    ].filter(Boolean));
   aggiornaHome();
   if (focus) inp.focus();
 }
